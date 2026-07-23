@@ -1,0 +1,25 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<div class="photos" tabindex="0" aria-label="{{ title }} photographs">
+  {% for img in images %}
+  <figure class="photo">
+    {% if loop.index <= 2 %}
+    <img src="{{ img.src }}" width="{{ img.width }}" height="{{ img.height }}"
+         alt="" fetchpriority="{{ 'high' if loop.first else 'auto' }}">
+    {% else %}
+    <img data-src="{{ img.src }}" width="{{ img.width }}" height="{{ img.height }}"
+         alt="" class="lazy">
+    {% endif %}
+  </figure>
+  {% endfor %}
+</div>
+<noscript>
+  <div class="photos-noscript">
+    {% for img in images %}
+    <figure class="photo">
+      <img src="{{ img.src }}" width="{{ img.width }}" height="{{ img.height }}" alt="">
+    </figure>
+    {% endfor %}
+  </div>
+</noscript>
+{% endblock %}
