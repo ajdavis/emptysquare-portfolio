@@ -3,7 +3,6 @@
   --bg-tint: #1f1c1c;
   --fg: #e8e8e8;
   --muted: #bbb;
-  --header-h: 3.5rem;
   --serif: Georgia, "Times New Roman", serif;
   --sans: system-ui, -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
@@ -21,43 +20,44 @@ body {
   font-family: var(--sans);
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
 }
 
 a { color: inherit; text-decoration: none; }
 
-/* Header + nav */
+/* Header: site title on its own line, nav below it */
 .site-header {
-  height: var(--header-h);
   flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  padding: 0 1.5rem;
+  padding: 0.9rem 1.5rem 0.8rem;
   border-bottom: 1px solid #333;
-  overflow-x: auto;
-  white-space: nowrap;
 }
 
 .site-title {
+  display: block;
   font-family: var(--serif);
   font-size: 1.15rem;
   font-weight: 400;
   letter-spacing: 0.02em;
-  flex: 0 0 auto;
+  margin-bottom: 0.55rem;
 }
 
 .site-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1.1rem;
-  font-size: 0.72rem;
+  column-gap: 1.1rem;
+  row-gap: 0.4rem;
+  /* Shrinks with the viewport so the nav overflows as late as possible,
+     then wraps instead of scrolling. */
+  font-size: clamp(0.58rem, 0.45rem + 0.5vw, 0.72rem);
   text-transform: uppercase;
   letter-spacing: 0.12em;
 }
 
 .site-nav a {
   color: var(--muted);
+  white-space: nowrap;
   transition: color 0.15s ease;
 }
 
@@ -77,7 +77,7 @@ main {
   align-items: center;
   gap: 2.5rem;
   overflow-x: auto;
-  height: calc(100vh - var(--header-h));
+  height: 100%;
   padding: 0 2rem;
   scrollbar-width: thin;
 }
@@ -87,12 +87,15 @@ main {
 .photo {
   flex: 0 0 auto;
   margin: 0;
+  /* Relative to the photo strip, so a taller (wrapped) header never
+     pushes images past the bottom of the viewport. */
+  height: 84%;
+  max-height: 900px;
 }
 
 .photo img {
   display: block;
-  height: 70vh;
-  max-height: 900px;
+  height: 100%;
   width: auto;
   max-width: none;
 }
@@ -107,7 +110,7 @@ main {
   align-items: center;
   gap: 2.5rem;
   overflow-x: auto;
-  height: calc(100vh - var(--header-h));
+  height: 100%;
   padding: 0 2rem;
 }
 
@@ -122,6 +125,3 @@ main {
 .notfound a { color: var(--muted); }
 .notfound a:hover { color: #fff; }
 
-@media (max-width: 640px) {
-  .photo img { height: 60vh; }
-}

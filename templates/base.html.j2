@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>{{ page_title }}</title>
   {% if canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}
+  <link rel="icon" href="/static/favicon.gif">
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/gallery.js" defer></script>
 </head>
@@ -13,7 +14,7 @@
   <header class="site-header">
     <a class="site-title" href="/">{{ site_title }}</a>
     <nav class="site-nav">
-      <a href="{{ home_url }}">Home</a>
+      <a href="{{ home_url }}">Blog</a>
       {% for item in nav %}
       <a href="/{{ item.slug }}/"
          {% if item.slug == active_slug %}class="active" aria-current="page"{% endif %}>{{ item.title }}</a>
