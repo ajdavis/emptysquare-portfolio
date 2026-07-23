@@ -5,6 +5,8 @@ Run with `.venv/bin/python build.py`. Reads site.toml + photos/<slug>/set.toml,
 renders one horizontally-scrolling gallery page per set into dist/, and serves
 the first set at the site root "/".
 """
+import hashlib
+import json
 import re
 import shutil
 import sys
@@ -12,16 +14,26 @@ import tomllib
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-from PIL import Image
+from PIL import Image, ImageOps
 
 ROOT = Path(__file__).parent
 PHOTOS = ROOT / "photos"
 STATIC = ROOT / "static"
 TEMPLATES = ROOT / "templates"
 DIST = ROOT / "dist"
+CACHE = ROOT / ".cache"
 IMAGE_EXTS = {".jpg", ".jpeg"}
-# EXIF orientation values 5-8 rotate by 90/270 degrees -> swap width/height.
-SWAP_ORIENTATIONS = {5, 6, 7, 8}
+
+# --- Image optimization knobs (tweak these) ------------------------------
+# Sources stay full-quality; the build resizes + re-encodes derivatives.
+MAX_HEIGHT = 1800   # gallery shows images at a fixed height; cap the taller
+                    # dimension to 1800px (900 CSS px * 2 for retina).
+WEBP_QUALITY = 82
+WEBP_METHOD = 6     # 0=fast/large .. 6=slow/small.
+# Bump this whenever quality/height/format above change, to invalidate the
+# on-disk derivative cache.
+SETTINGS_VERSION = "v1-h1800-q82-webp"
+# -------------------------------------------------------------------------
 
 
 def die(msg: str):
@@ -33,12 +45,47 @@ def natural_key(name: str):
     return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", name)]
 
 
-def image_dimensions(path: Path):
-    with Image.open(path) as im:
+def encode_image(src: Path, out: Path):
+    """Resize + encode `src` as WebP at `out`. Returns (width, height)."""
+    with Image.open(src) as im:
+        im = ImageOps.exif_transpose(im)  # bake in orientation
+        if im.mode != "RGB":
+            im = im.convert("RGB")
         w, h = im.size
-        orientation = im.getexif().get(0x0112, 1)
-    if orientation in SWAP_ORIENTATIONS:
-        w, h = h, w
+        if h > MAX_HEIGHT:  # never upscale
+            new_h = MAX_HEIGHT
+            new_w = max(1, round(w * MAX_HEIGHT / h))
+            im = im.resize((new_w, new_h), Image.LANCZOS)
+            w, h = im.size
+        out.parent.mkdir(parents=True, exist_ok=True)
+        im.save(out, "WEBP", quality=WEBP_QUALITY, method=WEBP_METHOD)
+    return w, h
+
+
+def derivative(src: Path, out: Path):
+    """Return (width, height) for the WebP derivative of `src`, written to
+    `out`. Uses a gitignored .cache/ keyed on source path + mtime/size +
+    settings version, so repeat builds skip re-encoding."""
+    st = src.stat()
+    rel = src.relative_to(ROOT).as_posix()
+    key = f"{rel}|{st.st_mtime_ns}|{st.st_size}|{SETTINGS_VERSION}"
+    digest = hashlib.sha256(key.encode()).hexdigest()[:32]
+    cached_webp = CACHE / f"{digest}.webp"
+    cached_meta = CACHE / f"{digest}.json"
+
+    if cached_webp.exists() and cached_meta.exists():
+        try:
+            meta = json.loads(cached_meta.read_text())
+            out.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(cached_webp, out)
+            return meta["width"], meta["height"]
+        except (json.JSONDecodeError, KeyError):
+            pass  # corrupt cache entry -> re-encode below
+
+    w, h = encode_image(src, out)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(out, cached_webp)
+    cached_meta.write_text(json.dumps({"width": w, "height": h}))
     return w, h
 
 
@@ -59,8 +106,9 @@ def collect_images(slug: str):
         if p.name != p.name.lower():
             print(f"  WARNING: uppercase in filename '{p.name}' "
                   f"(Netlify CDN is case-sensitive)")
-        w, h = image_dimensions(p)
-        images.append({"src": f"/photos/{slug}/{p.name}", "width": w, "height": h,
+        # Output name = source stem + .webp (e.g. 000-foo.jpg -> 000-foo.webp).
+        out_name = p.stem + ".webp"
+        images.append({"src": f"/photos/{slug}/{out_name}", "out_name": out_name,
                        "path": p})
     return images
 
@@ -100,12 +148,13 @@ def main():
     shutil.rmtree(DIST, ignore_errors=True)
     DIST.mkdir(parents=True)
 
-    # Copy image files into dist/photos/<slug>/.
+    # Encode images into dist/photos/<slug>/ as resized WebP (cached).
     for s in sets:
         out_dir = DIST / "photos" / s["slug"]
         out_dir.mkdir(parents=True, exist_ok=True)
         for img in s["images"]:
-            shutil.copy2(img["path"], out_dir / img["path"].name)
+            w, h = derivative(img["path"], out_dir / img["out_name"])
+            img["width"], img["height"] = w, h
 
     # Copy static assets.
     if STATIC.exists():

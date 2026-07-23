@@ -26,6 +26,16 @@ python3 -m http.server -d dist 8000         # preview at localhost:8000
 Note: the local `.venv/` is gitignored; Netlify builds in its own environment
 via `requirements.txt` + `netlify.toml`.
 
+## Image optimization
+
+Sources in `photos/<slug>/` stay full-quality JPEGs (the archive). At build
+time each image is re-encoded — orientation baked in, resized so its height is
+≤ 1800px (900 CSS px on 2x retina), saved as WebP (quality 82). Derivatives are
+cached in a gitignored `.cache/` so repeat local builds are fast; Netlify has
+no cache and re-encodes every deploy (acceptable). Tweak the constants at the
+top of `build.py` (`MAX_HEIGHT`, `WEBP_QUALITY`, `WEBP_METHOD`) and bump
+`SETTINGS_VERSION` to invalidate the cache.
+
 ## Seeding photos (one-time, already done)
 
 `scrape_format.py` pulled the initial full-size JPEGs from the old Format site
