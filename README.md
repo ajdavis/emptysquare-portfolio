@@ -36,12 +36,6 @@ no cache and re-encodes every deploy (acceptable). Tweak the constants at the
 top of `build.py` (`MAX_HEIGHT`, `WEBP_QUALITY`, `WEBP_METHOD`) and bump
 `SETTINGS_VERSION` to invalidate the cache.
 
-## Seeding photos (one-time, already done)
-
-`scrape_format.py` pulled the initial full-size JPEGs from the old Format site
-and wrote each `set.toml`. It is NOT part of the ongoing pipeline — Lightroom
-exports replace it going forward.
-
 ## Escape hatch: deploy without committing photos
 
 If the repo ever feels heavy, disable Netlify's build and deploy the built
