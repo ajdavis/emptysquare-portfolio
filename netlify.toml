@@ -5,11 +5,12 @@
 [build.environment]
   PYTHON_VERSION = "3.13"
 
-# LR re-exports overwrite same filenames, so images are NOT immutable — cap at a week.
+# build.py puts a content hash in every photo filename, so a changed photo
+# always gets a new URL and these can be cached forever.
 [[headers]]
   for = "/photos/*"
   [headers.values]
-    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
+    Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
   for = "/static/*"

@@ -106,10 +106,8 @@ def collect_images(slug: str):
         if p.name != p.name.lower():
             print(f"  WARNING: uppercase in filename '{p.name}' "
                   f"(Netlify CDN is case-sensitive)")
-        # Output name = source stem + .webp (e.g. 000-foo.jpg -> 000-foo.webp).
-        out_name = p.stem + ".webp"
-        images.append({"src": f"/photos/{slug}/{out_name}", "out_name": out_name,
-                       "path": p})
+        # Output name (stem + content hash) is assigned after encoding.
+        images.append({"path": p})
     return images
 
 
@@ -153,7 +151,15 @@ def main():
         out_dir = DIST / "photos" / s["slug"]
         out_dir.mkdir(parents=True, exist_ok=True)
         for img in s["images"]:
-            w, h = derivative(img["path"], out_dir / img["out_name"])
+            # Encode to a temp name, then rename to stem.<content-hash>.webp
+            # (e.g. 14.jpg -> 14.3f9a2c1d.webp). A re-export that changes a
+            # photo changes its URL, so /photos/* can be cached as immutable.
+            tmp = out_dir / (img["path"].stem + ".tmp.webp")
+            w, h = derivative(img["path"], tmp)
+            digest = hashlib.sha256(tmp.read_bytes()).hexdigest()[:8]
+            out_name = f"{img['path'].stem}.{digest}.webp"
+            tmp.rename(out_dir / out_name)
+            img["src"] = f"/photos/{s['slug']}/{out_name}"
             img["width"], img["height"] = w, h
 
     # Copy static assets.

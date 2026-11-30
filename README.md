@@ -30,7 +30,8 @@ via `requirements.txt` + `netlify.toml`.
 
 Sources in `photos/<slug>/` stay full-quality JPEGs (the archive). At build
 time each image is re-encoded — orientation baked in, resized so its height is
-≤ 1800px (900 CSS px on 2x retina), saved as WebP (quality 82). Derivatives are
+≤ 1800px (900 CSS px on 2x retina), saved as WebP (quality 82), named `<stem>.<content-hash>.webp` so browsers can
+cache them forever and a re-export always gets a new URL. Derivatives are
 cached in a gitignored `.cache/` so repeat local builds are fast; Netlify has
 no cache and re-encodes every deploy (acceptable). Tweak the constants at the
 top of `build.py` (`MAX_HEIGHT`, `WEBP_QUALITY`, `WEBP_METHOD`) and bump
